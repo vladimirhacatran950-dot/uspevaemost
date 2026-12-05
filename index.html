@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101114">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Успеваемость">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>УСПЕВАЕМОСТЬ</title>
+<style>
+:root{color-scheme:dark;--bg:#101114;--panel:#191a1f;--line:#2a2b31;--muted:#92949e;--text:#f4f4f5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:560px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 18px calc(34px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;margin:8px 0 34px}.brand{font-size:11px;letter-spacing:.18em;color:var(--muted);font-weight:700}
+h1{font-size:29px;letter-spacing:-.045em;margin:0 0 7px}.sub{color:var(--muted);font-size:14px;margin:0 0 24px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0}
+.st{color:var(--muted);font-size:11px;letter-spacing:.15em;margin:0 0 13px;font-weight:700}
+.empty{color:var(--muted);font-size:14px;line-height:1.55;padding:8px 0}
+.grade{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-top:1px solid var(--line)}.grade:first-child{border-top:0}
+.subject{font-weight:600}.date{color:var(--muted);font-size:12px;margin-top:5px}.mark{font-size:25px;font-weight:700}
+button{width:100%;border:1px solid #44454d;border-radius:13px;padding:14px 16px;background:#e8e8ec;color:#151519;font-weight:700;font-size:15px}
+button.ghost{background:transparent;color:var(--text);border-color:var(--line);margin-top:10px}
+.note{color:var(--muted);font-size:12px;line-height:1.55;margin:16px 2px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;width:calc(100% - 36px);max-width:440px}
+dialog::backdrop{background:#000a}label{display:block;color:var(--muted);font-size:13px;margin:13px 0 6px}
+input,select{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#101114;color:var(--text);font:inherit}
+.actions{display:flex;gap:9px;margin-top:18px}.actions button{flex:1}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">ЛИЧНЫЙ УЧЕБНЫЙ ДНЕВНИК</div><div style="font-size:11px;color:var(--muted)">● ЛИЧНОЕ</div></header>
+<h1>УСПЕВАЕМОСТЬ</h1><p class="sub">Твои оценки — в одном месте</p>
+<section class="panel"><p class="st">ПОСЛЕДНИЕ ОЦЕНКИ</p><div id="grades" class="empty">Пока оценок нет. После подключения NetSchool новые оценки будут отображаться здесь.</div></section>
+<section class="panel"><p class="st">ПОДКЛЮЧЕНИЕ ДНЕВНИКА</p><div class="empty">NetSchool · Рязанская область<br>Автоматическое подключение пока не настроено. Мы не запрашиваем и не сохраняем пароль от Госуслуг.</div><button class="ghost" id="connectInfo">Статус подключения</button><p class="note" id="status" aria-live="polite"></p></section>
+<button id="add">Добавить тестовую оценку</button>
+<p class="note">Это рабочий веб-прототип. Тестовые оценки сохраняются на этом устройстве. Синхронизация с NetSchool и push-уведомления требуют отдельного официального подключения.</p>
+</main>
+<dialog id="dlg"><form id="form">
+<h3 style="margin:4px 0 12px">Добавить тестовую оценку</h3>
+<label for="subject">Предмет</label><input id="subject" required maxlength="40" placeholder="Например, математика">
+<label for="mark">Оценка</label><select id="mark"><option>5</option><option>4</option><option>3</option><option>2</option></select>
+<label for="date">Дата</label><input id="date" type="date" required>
+<div class="actions"><button type="button" class="ghost" id="cancel">Отмена</button><button type="submit">Сохранить</button></div>
+</form></dialog>
+<script>
+const KEY="uspevaemost_demo_v2",$=id=>document.getElementById(id),dlg=$("dlg");
+$("date").value=new Date().toISOString().slice(0,10);
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch{return[]}}
+function render(){
+ const arr=load().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5),root=$("grades");
+ root.replaceChildren();
+ if(!arr.length){root.className="empty";root.textContent="Пока оценок нет. После подключения NetSchool новые оценки будут отображаться здесь.";return}
+ root.className="";
+ arr.forEach(x=>{const row=document.createElement("div");row.className="grade";const left=document.createElement("div"),s=document.createElement("div"),d=document.createElement("div"),m=document.createElement("div");s.className="subject";s.textContent=x.subject;d.className="date";d.textContent=new Date(x.date+"T12:00:00").toLocaleDateString("ru-RU");m.className="mark";m.textContent=x.mark;left.append(s,d);row.append(left,m);root.append(row)})
+}
+$("add").onclick=()=>dlg.showModal();$("cancel").onclick=()=>dlg.close();
+$("form").onsubmit=e=>{e.preventDefault();const a=load();a.push({subject:$("subject").value.trim(),mark:$("mark").value,date:$("date").value});localStorage.setItem(KEY,JSON.stringify(a));e.target.reset();$("date").value=new Date().toISOString().slice(0,10);dlg.close();render()};
+$("connectInfo").onclick=()=>$("status").textContent="Не подключено. Нужен официальный способ авторизации и разрешённый доступ к данным NetSchool.";
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+render();
+</script>
+</body></html>
